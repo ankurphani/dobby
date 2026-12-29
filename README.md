@@ -13,17 +13,40 @@ Bengali and other non-Latin text always uses the browser's voice.
 
 ## Install
 
-1. Open `chrome://extensions` and turn on **Developer mode**.
-2. Click **Load unpacked** and choose the `extension` folder.
+You need a Mac with Apple silicon (M1 or later) and about 7 GB of free disk space.
 
-It works right away in tabs that are already open. Brave works the same way
-(`brave://extensions`).
+1. Paste this into Terminal. It installs Chatterbox if it isn't there yet, downloads the
+   voice (about 4 GB, only once), and starts the speech server now and whenever you log in:
 
-After changing the code, click the reload icon on the extension's card.
+   ```bash
+   curl -fsSL https://raw.githubusercontent.com/ankurphani/dobby/main/install.sh | bash
+   ```
+
+2. Open `chrome://extensions` (Brave: `brave://extensions`) and turn on **Developer mode**.
+3. Click **Load unpacked** and choose the `extension` folder inside `Dobby` in your home folder.
+
+It works right away in tabs that are already open.
+
+To update, run the same command again, then click the reload icon on the extension's card.
+To uninstall:
+
+```bash
+bash ~/Dobby/install.sh --uninstall
+```
+
+On other computers, download this repository and do steps 2 and 3 with its `extension`
+folder: Dobby then reads in the browser's own voice.
 
 ## Speech server
 
-Chatterbox Turbo, running on this Mac (English only). To set it up once:
+Chatterbox Turbo, running on this Mac (English only). It listens only on `127.0.0.1:47823`,
+and answers only its own page and requests with the secret token it saves in
+`extension/token.txt`, where the extension finds it. It doesn't log what it reads.
+
+The installed one stays loaded in memory, so that reading starts at once. Its messages are
+in `~/Dobby/server.log`.
+
+To run it from a checkout instead, set it up once:
 
 ```bash
 uv venv --python 3.11 .venv
@@ -31,15 +54,12 @@ uv pip install --python .venv/bin/python -r server/requirements.txt
 uv pip install --python .venv/bin/python --no-deps chatterbox-tts==0.1.7
 ```
 
-To start it (Ctrl+C stops it):
+Then start it (Ctrl+C stops it). Only one server can run at a time, and the browser has to
+load the `extension` folder of the same copy, because of the token:
 
 ```bash
 .venv/bin/python server/server.py
 ```
-
-The first start downloads the model (about 4 GB) if it isn't on this Mac yet. The server
-listens only on `127.0.0.1:47823`, and answers only its own page and
-requests with the secret token it saves in `extension/token.txt`, where the extension finds it. It doesn't log what it reads.
 
 ## Text to MP3
 
