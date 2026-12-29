@@ -43,8 +43,8 @@ Chatterbox Turbo, running on this Mac (English only). It listens only on `127.0.
 and answers only its own page and requests with the secret token it saves in
 `extension/token.txt`, where the extension finds it. It doesn't log what it reads.
 
-The installed one stays loaded in memory, so that reading starts at once. Its messages are
-in `~/Dobby/server.log`.
+The installed one stays loaded, using about 4 GB of memory, so that reading starts at once.
+Its messages are in `~/Dobby/server.log`.
 
 To run it from a checkout instead, set it up once:
 
