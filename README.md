@@ -60,7 +60,8 @@ and answers only its own page and requests with the secret token it saves in
 `extension/token.txt`, where the extension finds it. It doesn't log what it reads.
 
 The installed one stays loaded, using about 4 GB of memory, so that reading starts at once.
-Its messages are in `~/Dobby/server.log`.
+Its messages are in `~/Dobby/server.log`. To free the memory, click Dobby's icon in the toolbar
+and then **Stop** under **Speech server**. **Start**, or your next login, brings it back.
 
 To run it from a checkout instead, set it up once:
 

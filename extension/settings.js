@@ -33,6 +33,44 @@ $("shortcut").textContent = shortcut
   : "No shortcut is set.";
 $("change-shortcut").addEventListener("click", () => chrome.tabs.create({ url: "chrome://extensions/shortcuts" }));
 
+// The speech server, started and stopped by server/control.py, which install.sh registers.
+const SERVER_STATES = {
+  on: ["Running. It uses about 4 GB of memory.", "Stop"],
+  off: ["Stopped. It starts again when you log in to this Mac.", "Start"],
+  starting: ["Starting. This usually takes less than a minute.", "Stop"],
+  other: ["Running, but not started by Dobby's installer. Stop it where you started it, such as in Terminal."],
+};
+const serverText = $("server"), serverButton = $("server-button");
+let asking = false;
+
+serverButton.addEventListener("click", () => {
+  const command = serverButton.textContent.toLowerCase();
+  serverText.textContent = command === "stop" ? "Stopping…" : "Starting…";
+  askServer(command);
+});
+askServer("status");
+setInterval(() => document.hidden || askServer("status"), 3000); // it can change outside this page
+
+async function askServer(command) {
+  if (asking) return;
+  asking = true;
+  serverButton.disabled = command !== "status";
+  let reply;
+  try {
+    reply = await chrome.runtime.sendNativeMessage("local.dobby.server", { command });
+  } catch {
+    reply = null; // it isn't registered
+  }
+  asking = false;
+  serverButton.disabled = false;
+  const [text, button] = SERVER_STATES[reply?.state] ?? [reply?.error
+    ? `Something went wrong: ${reply.error}.`
+    : "To start and stop it here, run Dobby's install command again."];
+  if (serverText.textContent !== text) serverText.textContent = text; // screen readers read each change
+  serverButton.hidden = !button;
+  if (button) serverButton.textContent = button;
+}
+
 function show(settings) {
   if (settings.engine) {
     engine.querySelector(`[value="${settings.engine}"]`).checked = true;

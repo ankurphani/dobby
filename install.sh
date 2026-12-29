@@ -5,7 +5,8 @@
 #   bash ~/Dobby/install.sh --uninstall
 #
 # Everything goes in ~/Dobby, except the voice model (the shared Hugging Face cache), Python
-# (uv's own folder, if it had to be downloaded) and the login item that starts the server.
+# (uv's own folder, if it had to be downloaded), the login item that starts the server, and a
+# small file in each browser's folder that lets Dobby's settings start and stop it.
 set -euo pipefail
 
 DIR="${DOBBY_HOME:-$HOME/Dobby}"
@@ -15,6 +16,7 @@ PORT="${DOBBY_PORT:-47823}"               # the extension only looks at 47823: c
 LABEL="${DOBBY_LABEL:-local.dobby.server}"
 PLIST="$HOME/Library/LaunchAgents/$LABEL.plist"
 PY="$DIR/.venv/bin/python"
+BROWSERS="${DOBBY_BROWSERS:-$HOME/Library/Application Support}"
 TMP=""
 
 say() { printf '\n\033[1m%s\033[0m\n' "$*"; }
@@ -129,6 +131,29 @@ PY
   fail "The voice didn't start. The full log is $DIR/server.log"
 }
 
+# Lets the extension's settings page start and stop the server, through server/control.py.
+# Only the extension loaded from this folder may: its ID is made from the folder's path.
+register_control() {
+  "$PY" - "$BROWSERS" "$DIR" <<'PY'
+import hashlib, json, os, sys
+from pathlib import Path
+browsers, folder = Path(sys.argv[1]), os.path.realpath(sys.argv[2])
+digest = hashlib.sha256(f"{folder}/extension".encode()).hexdigest()[:32]
+extension = "".join(chr(ord("a") + int(c, 16)) for c in digest)
+for name in ("Google/Chrome", "BraveSoftware/Brave-Browser", "Microsoft Edge", "Chromium"):
+    if (browsers / name).is_dir():
+        hosts = browsers / name / "NativeMessagingHosts"
+        hosts.mkdir(exist_ok=True)
+        (hosts / "local.dobby.server.json").write_text(json.dumps({
+            "name": "local.dobby.server",
+            "description": "Starts and stops Dobby's speech server",
+            "path": f"{folder}/server/control.sh",
+            "type": "stdio",
+            "allowed_origins": [f"chrome-extension://{extension}/"],
+        }, indent=2))
+PY
+}
+
 show_browser_step() {
   say "Last step: add Dobby to your browser"
   cat <<TEXT
@@ -154,7 +179,7 @@ TEXT
 uninstall() {
   [ -f "$DIR/.installed-by-dobby" ] || fail "Dobby isn't installed in $DIR."
   stop_server
-  rm -f "$PLIST"
+  rm -f "$PLIST" "$BROWSERS"/{Google/Chrome,BraveSoftware/Brave-Browser,"Microsoft Edge",Chromium}/NativeMessagingHosts/local.dobby.server.json
   rm -rf "$DIR/extension" "$DIR/server" "$DIR/.venv" "$DIR/.uv"
   rm -f "$DIR/server.log" "$DIR/install.sh" "$DIR/.installed-by-dobby"
   rmdir "$DIR" 2>/dev/null || echo "Kept $DIR: it has other files in it."
@@ -175,6 +200,7 @@ main() {
   install_chatterbox
   get_model
   start_server
+  register_control
   show_browser_step
 }
 

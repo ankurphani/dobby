@@ -1,6 +1,6 @@
 // The settings page: what it saves, and that readings follow it. Silent.
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -23,7 +23,8 @@ const server = createServer(async (req, res) => {
 });
 await new Promise((r) => server.listen(0, "127.0.0.1", r));
 const extension = copyExtension(server.address().port);
-const context = await chromium.launchPersistentContext(mkdtempSync(join(tmpdir(), "dobby-")), {
+const profile = mkdtempSync(join(tmpdir(), "dobby-"));
+const context = await chromium.launchPersistentContext(profile, {
   ...(process.env.BROWSER_PATH ? { executablePath: process.env.BROWSER_PATH } : { channel: "chromium" }),
   headless: true,
   viewport: { width: 800, height: 760 },
@@ -133,8 +134,45 @@ try {
   await tryIt.click();
   await until("it says the server is off", async () => /isn't running/.test(await status.textContent()));
   await tryIt.click();
-  assert.deepEqual(problems, []);
   pass("with the server off, the settings say so");
+
+  const serverText = settings.locator("#server"), serverButton = settings.locator("#server-button");
+  const shows = (text) => until(`the server section says ${text}`, async () => text.test(await serverText.textContent()));
+  await shows(/install command again/);
+  assert.equal(await serverButton.isVisible(), false);
+  // A stand-in for server/control.sh that keeps its state in a file.
+  const state = join(profile, "state"), host = join(profile, "control");
+  writeFileSync(state, "on");
+  writeFileSync(host, `#!${process.execPath}
+    const fs = require("node:fs"), state = ${JSON.stringify(state)};
+    const size = Buffer.alloc(4);
+    fs.readSync(0, size);
+    const message = Buffer.alloc(size.readUInt32LE());
+    fs.readSync(0, message);
+    const { command } = JSON.parse(message);
+    if (command !== "status") fs.writeFileSync(state, command === "stop" ? "off" : "starting");
+    const body = Buffer.from(JSON.stringify({ state: fs.readFileSync(state, "utf8") })), head = Buffer.alloc(4);
+    head.writeUInt32LE(body.length);
+    process.stdout.write(Buffer.concat([head, body]));`, { mode: 0o755 });
+  mkdirSync(join(profile, "NativeMessagingHosts"), { recursive: true });
+  writeFileSync(join(profile, "NativeMessagingHosts", "local.dobby.server.json"), JSON.stringify({
+    name: "local.dobby.server", description: "test", path: host, type: "stdio",
+    allowed_origins: [new URL("/", worker.url()).href],
+  }));
+  await shows(/^Running\. /);
+  if (process.env.SHOTS) await settings.screenshot({ path: `${process.env.SHOTS}/server.png`, fullPage: true });
+  await serverButton.click();
+  await shows(/^Stopped/);
+  assert.equal(await serverButton.textContent(), "Start");
+  await serverButton.click();
+  await shows(/usually takes/);
+  writeFileSync(state, "on");
+  await shows(/^Running\. /);
+  writeFileSync(state, "other");
+  await shows(/not started by/);
+  assert.equal(await serverButton.isVisible(), false);
+  assert.deepEqual(problems, []);
+  pass("the speech server can be stopped and started, and the page follows its state");
 } finally {
   await context.close();
   server.closeAllConnections();

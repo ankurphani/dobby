@@ -33,6 +33,7 @@
     background: var(--accent); color: #fff; font: 600 15px/1.3 system-ui, sans-serif; cursor: pointer;
   }
   button:hover { background: #a34207; }
+  button:disabled { opacity: 0.6; cursor: default; }
   button.quiet { background: none; border-color: var(--line); color: inherit; }
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   p { margin: 0 0 12px; }
@@ -62,6 +63,12 @@
 <section>
   <button id="try">Hear it</button>
   <p id="status" role="status"></p>
+</section>
+
+<section>
+  <h2>Speech server</h2>
+  <p id="server" role="status">Checking…</p>
+  <button class="quiet" id="server-button" hidden></button>
 </section>
 
 <section>
