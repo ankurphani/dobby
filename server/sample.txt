@@ -1,0 +1,13 @@
+Why long emails feel harder than they are
+
+Most of us read more in a day than we realise. There are emails, chat threads, release notes, and the article a friend sent last week. None of it is difficult. It just adds up.
+
+Hi Priya, thanks for sending this over. I went through the proposal last night, and I think the overall direction is right, although I have a few questions about the timeline and how we plan to handle support after launch. Could we talk on Thursday? If that doesn't work, Friday morning is also fine.
+
+Reading on a screen asks a lot of your eyes. You track each line, hold the start of a sentence in mind while you reach the end of it, and ignore whatever is blinking in the corner. After an hour, that effort starts to show. You reread the same paragraph. You skim, and then you miss the one line that mattered.
+
+Listening changes the balance. Your eyes can rest, or follow along at an easy pace, while the voice keeps you moving forward. It is harder to skip. It is also harder to get stuck. Many people find that they remember more when they hear and see the words at the same time, particularly when the text is long or the subject is new.
+
+There are limits, of course. Tables make little sense aloud. Neither does code. A voice that mispronounces a name can pull you straight out of the story, and a voice with no rhythm is tiring in its own way. So the quality of the speech matters, and so does the gap between sentences. Too short, and it sounds rushed. Too long, and your mind wanders.
+
+The best tools stay out of the way. You select some text, press a button, and it starts. No account. No upload. When you have heard enough, you stop it and carry on with your day.

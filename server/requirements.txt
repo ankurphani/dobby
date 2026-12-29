@@ -1,0 +1,17 @@
+# What Chatterbox Turbo needs, at versions known to work together on this Mac.
+# Its own pins are older (torch 2.6), so install chatterbox-tts separately with --no-deps:
+# see ../README.md.
+torch==2.15.0
+torchaudio==2.11.1
+transformers==5.23.0
+diffusers==0.43.0
+numpy==2.4.6
+safetensors==0.8.0
+librosa==0.11.0
+soundfile==0.14.0  # writes the MP3s
+s3tokenizer==0.3.0
+conformer==0.3.2
+omegaconf==2.4.0
+pyloudnorm==0.2.0
+resemble-perth
+setuptools<81  # resemble-perth still imports pkg_resources
