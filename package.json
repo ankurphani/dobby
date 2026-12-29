@@ -3,8 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test tests/sentences.test.js",
-    "test:browser": "node tests/browser.js && node tests/chatterbox.js && node tests/install.js && node tests/long.js && node tests/pause.js && node tests/page.js"
+    "test": "node --test tests/*.test.js",
+    "test:browser": "node tests/browser.js && node tests/chatterbox.js && node tests/install.js && node tests/long.js && node tests/pause.js && node tests/controls.js && node tests/settings.js && node tests/page.js"
   },
   "devDependencies": {
     "playwright": "1.57.0"

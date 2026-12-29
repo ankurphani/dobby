@@ -54,6 +54,12 @@ try {
     const b = await box();
     await page.mouse.click(fromRight ? b.x + b.width - 15 : b.x + 15, b.y + b.height / 2);
   };
+  const highlight = async (id, options) => { // the last highlight's button goes first, so the next one is new
+    await page.mouse.click(5, 5);
+    await until("button hides", async () => !(await box()));
+    await page.click(id, { clickCount: 3, ...options });
+    await until("button shows", box);
+  };
   const clickStop = () => clickButton(true);
   const pass = (name) => console.log("ok -", name);
 
@@ -69,7 +75,7 @@ try {
   assert.equal(await page.evaluate(() => getSelection().toString().trim()), "Hello there. Bye.");
   pass("click reads every sentence in order and keeps the highlight");
 
-  await page.click("#long", { clickCount: 3 });
+  await highlight("#long");
   await clickButton();
   await until("speech starts", speaking);
   if (process.argv[2]) await page.screenshot({ path: `${process.argv[2]}/stop.png` });
@@ -106,9 +112,7 @@ try {
   await page.setViewportSize({ width: 420, height: 300 });
   const fits = async () => { const b = await box(); return b && b.x + b.width <= 420; };
   await until("the button follows a smaller window", fits);
-  await page.click("#short"); // clear the highlight, so the next button is a new one
-  await until("button hides", async () => !(await box()));
-  await page.click("#long", { clickCount: 3, position: { x: 390, y: 8 } });
+  await highlight("#long", { position: { x: 390, y: 8 } });
   await clickButton();
   await until("speech starts", speaking);
   const edge = await box();
@@ -116,7 +120,7 @@ try {
   await clickStop();
   await until("speech stops", async () => !(await speaking()));
   await page.setViewportSize({ width: 1280, height: 720 });
-  await page.click("#long", { clickCount: 3 });
+  await highlight("#long");
   pass("quick clicks and the edge of the screen are fine");
 
   await clickButton();
@@ -125,7 +129,7 @@ try {
   await until("speech stops on reload", async () => !(await speaking()));
   pass("leaving the page stops the voice");
 
-  await page.click("#area", { clickCount: 3 });
+  await highlight("#area");
   await clickButton();
   await until("text box is read", async () => (await events("end")).includes("Text in a box."));
   pass("reads text in a text box");
@@ -136,6 +140,13 @@ try {
   await page.waitForTimeout(300);
   assert.equal(await box(), null);
   pass("hides when nothing is highlighted, and never offers to read a password");
+
+  // A new copy of the script takes over at the worst moment: right after the mouse button.
+  await page.evaluate(() => document.addEventListener("mouseup", () => document.dispatchEvent(new Event("dobby-replaced"))));
+  await page.click("#short", { clickCount: 3 });
+  await page.waitForTimeout(300);
+  assert.equal(await page.locator("dobby-reader").count(), 0);
+  pass("a replaced copy leaves no button behind");
 } finally {
   await context.close();
   server.close();

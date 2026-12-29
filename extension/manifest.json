@@ -1,12 +1,20 @@
 {
   "manifest_version": 3,
   "name": "Dobby",
-  "version": "0.3.0",
+  "version": "0.5.0",
   "description": "Highlight text on any page and hear it read aloud.",
   "minimum_chrome_version": "116",
-  "permissions": ["tts", "scripting", "offscreen"],
+  "permissions": ["tts", "scripting", "offscreen", "contextMenus", "storage"],
   "host_permissions": ["http://*/*", "https://*/*"],
   "background": { "service_worker": "background.js", "type": "module" },
+  "action": { "default_title": "Dobby settings" },
+  "options_ui": { "page": "settings.html", "open_in_tab": true },
+  "commands": {
+    "read": {
+      "suggested_key": { "default": "Alt+Shift+R" },
+      "description": "Read the highlighted text, or pause and resume"
+    }
+  },
   "content_scripts": [
     {
       "matches": ["http://*/*", "https://*/*"],

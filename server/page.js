@@ -1,5 +1,6 @@
 // Speaks the pasted text one sentence at a time, then has the server join it into an MP3.
-import { splitSentences } from "/sentences.js";
+import { cleanText } from "/clean.js";
+import { isLatin, splitSentences } from "/sentences.js";
 
 const MAX_WORDS = 12_000; // about an hour of speech; the server takes 80 minutes
 const WORDS_PER_MINUTE = 190; // measured with server/benchmark.py
@@ -36,7 +37,7 @@ function describe() {
 function plan(value) {
   const sentences = [];
   let skipped = 0;
-  for (const paragraph of value.split(/\n+/)) {
+  for (const paragraph of cleanText(value).split(/\n+/)) {
     const pieces = splitSentences(paragraph);
     const spoken = pieces.filter(isLatin);
     skipped += pieces.length - spoken.length;
@@ -119,10 +120,4 @@ function length(words) {
 
 function count(n, noun) {
   return `${n.toLocaleString()} ${noun}${n === 1 ? "" : "s"}`;
-}
-
-function isLatin(sentence) {
-  const letters = sentence.match(/\p{L}/gu) ?? [];
-  const latin = sentence.match(/\p{Script=Latin}/gu) ?? [];
-  return latin.length * 2 >= letters.length;
 }

@@ -32,7 +32,10 @@ MAX_AUDIO = 240_000_000  # bytes of samples in one MP3: about 80 minutes
 PAGE_FILES = {
     "/": (Path(__file__).parent / "page.html", "text/html; charset=utf-8"),
     "/page.js": (Path(__file__).parent / "page.js", "text/javascript; charset=utf-8"),
-    "/sentences.js": (Path(__file__).parent.parent / "extension" / "sentences.js", "text/javascript; charset=utf-8"),
+    **{
+        f"/{name}": (Path(__file__).parent.parent / "extension" / name, "text/javascript; charset=utf-8")
+        for name in ("clean.js", "sentences.js")
+    },
 }
 
 # Only the page's own code runs, and no other site can show the page in a frame.

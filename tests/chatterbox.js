@@ -68,6 +68,8 @@ try {
   };
   let readWidth = 0;
   const highlight = async (id) => {
+    await page.mouse.click(700, 5); // the last highlight's button goes first, so the next one is new
+    await until("button hides", async () => !(await width()));
     await page.click(id, { clickCount: 3, position: { x: 10, y: 8 } });
     await until("button shows", width);
     readWidth = await width();
@@ -150,7 +152,7 @@ try {
   speech.closeAllConnections();
   await new Promise((r) => speech.close(r));
   await read("#four");
-  await until("the button says it is the basic voice", async () => (await width()) > readWidth + 40);
+  await until("the button says it is the basic voice", async () => (await width()) > readWidth + 260);
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/basic.png`, clip: { x: 0, y: 0, width: 500, height: 150 } });
   await finished();
   assert.deepEqual(await said(), ["One.", "Two.", "Three.", "Four."]);

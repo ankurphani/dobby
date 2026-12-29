@@ -64,7 +64,7 @@ class ServerTest(unittest.TestCase):
         self.assertIsNone(self.speak("Hello.")[1]["Access-Control-Allow-Origin"])
 
     def test_page_loads_without_the_token(self):
-        for path in ("/", "/page.js", "/sentences.js"):
+        for path in ("/", "/page.js", "/clean.js", "/sentences.js"):
             status, headers, body = self.call(path, token=None)
             self.assertEqual(status, 200)
             self.assertNotIn(b"secret", body)

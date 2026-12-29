@@ -43,3 +43,10 @@ function push(out, piece) {
   const trimmed = piece.trim();
   if (/[\p{L}\p{N}]/u.test(trimmed)) out.push(trimmed); // skip "---", lone bullets
 }
+
+// Chatterbox only speaks English, so other alphabets are for another voice.
+export function isLatin(sentence) {
+  const letters = sentence.match(/\p{L}/gu) ?? [];
+  const latin = sentence.match(/\p{Script=Latin}/gu) ?? [];
+  return latin.length * 2 >= letters.length;
+}

@@ -1,13 +1,29 @@
 # Dobby
 
 A Chrome extension that reads highlighted text aloud. Highlight text on any page, click
-**Read**. While it reads, **Pause** and **Resume** as often as you like, or click **Stop** to
-end it. In the Chatterbox voice, Resume goes on from the same spot; the browser's own voice
-starts the sentence again.
+**Read**. While it reads, the button offers:
+
+- **Pause** and **Resume**. In the Chatterbox voice, Resume goes on from the same spot; the
+  browser's own voice starts the sentence again.
+- **Back** and **Next**, a sentence at a time.
+- **Speed**: 1×, 1.25×, 1.5×, 1.75× or 0.75×. It is remembered.
+- **Stop**.
+
+You can also right-click highlighted text and choose **Read aloud**, or press
+**Option+Shift+R** (Alt+Shift+R), which then pauses and resumes. Change the shortcut at
+`chrome://extensions/shortcuts`.
+
+Text is cleaned up first, so 28.12.2026 is read as "28 December 2026" and ₹1,500 as "1,500
+rupees". Links are cut down to their site, emoji and formatting marks are dropped, and code
+blocks inside an article are left out. Dates like 5/6/2026 are read as 5 June. The rules are in
+`extension/clean.js`.
+
+Click Dobby's toolbar icon for the settings: the Chatterbox voice or one of the browser's, the
+speed, and a **Hear it** button to try them.
 
 Highlighting only shows the button. Nothing is read, or sent anywhere, until you click it.
 
-It reads in the Chatterbox voice while the speech server below is running. When it isn't,
+It reads in the Chatterbox voice, unless you choose another, while the speech server below is running. When it isn't,
 the browser's own voice reads instead, and the button says **Stop (basic voice)**. Hindi,
 Bengali and other non-Latin text always uses the browser's voice.
 
@@ -80,7 +96,7 @@ To measure the speech server's speed while it runs:
 ```bash
 npm install
 npx playwright install chromium
-npm test                # sentence splitting
+npm test                # text cleanup and sentence splitting
 npm run test:browser    # the extension in Chromium, silently, with a fake speech server
 node tests/page.js      # the Text to MP3 page, with a beep as its voice (REAL=1: the real voice)
 REAL=1 node tests/long.js    # one long reading through the running speech server

@@ -1,17 +1,21 @@
 // Shows a button beside highlighted text; clicking it reads the text aloud.
-// While reading, it becomes two: Pause (or Resume) and Stop.
+// While reading, it becomes Pause (or Resume), Back, Next, speed and Stop.
 (() => {
   const SVG = "http://www.w3.org/2000/svg";
   const PLAY = "M8 5v14l11-7z";
   const PAUSE = "M6 5h4v14H6zM14 5h4v14h-4z";
   const STOP = "M6 6h12v12H6z";
+  const BACK = "M7 6h2v12H7zM18 6v12l-8-6z";
+  const NEXT = "M15 6h2v12h-2zM6 6v12l8-6z";
   const MARGIN = 8;
+  const SPEEDS = [1, 1.25, 1.5, 1.75, 0.75]; // the same ones as in settings.js. Chatterbox can't make speech faster than about 1.8x
 
-  let host, main, stopper; // main is Read, then Pause or Resume
+  let host, main, extras, speeder, stopper; // main is Read, then Pause or Resume
   let corner = null; // where the button was asked to be, before fitting it on screen
   let port = null; // open while reading
   let paused = false;
   let text = "";
+  let speed = 1; // remembered, for every page
   let basicVoice = false; // the speech server is off, so the browser's voice is reading
 
   // After the extension reloads, a new copy of this script joins the old one on open pages.
@@ -24,8 +28,32 @@
     host?.remove();
     try {
       port?.disconnect();
+      chrome.runtime.onMessage.removeListener(asked);
+      chrome.storage.onChanged.removeListener(speedChanged);
     } catch {} // already cut off by the reload
   }, { signal });
+
+  chrome.runtime.onMessage.addListener(asked);
+  chrome.storage.onChanged.addListener(speedChanged);
+  chrome.storage.local.get("speed").then((stored) => speedChanged({ speed: { newValue: stored.speed } }));
+
+  function speedChanged(changes) {
+    const value = changes.speed?.newValue;
+    if (!SPEEDS.includes(value) || value === speed) return;
+    speed = value; // changed in the settings, or in another tab
+    port?.postMessage({ type: "speed", speed });
+    if (host) render();
+  }
+
+  // The right-click menu and the shortcut
+  function asked({ type }) {
+    const inFrame = /^I?FRAME$/.test(document.activeElement?.tagName ?? "");
+    if (type === "read-if-focused" && (!document.hasFocus() || inFrame)) return;
+    if (!selectedText()) return;
+    if (port) stop();
+    update();
+    start();
+  }
 
   function build() {
     host = document.createElement("dobby-reader");
@@ -45,23 +73,38 @@
       }
       button[hidden] { display: none; }
       .reading { min-width: 96px; } /* so Stop stays put when Pause becomes Resume */
+      .skip { width: 34px; padding: 6px 6px; gap: 0; }
+      .skip svg { width: 22px; height: 22px; margin: -2px 0; }
+      .speed { width: 54px; padding: 6px 0; justify-content: center; }
       button + button { border-left: 1px solid rgb(255 255 255 / .35); }
       button:hover { background: #a34207; }
       button:focus-visible { outline: 2px solid #fff; outline-offset: -4px; }
-      svg { width: 18px; height: 18px; fill: currentColor; }
+      svg { flex: none; width: 18px; height: 18px; fill: currentColor; }
     `);
     root.adoptedStyleSheets = [css];
 
     main = addButton(() => (port ? togglePause() : start()));
+    const back = addButton(() => port?.postMessage({ type: "skip", by: -1 }), "skip", "Previous sentence");
+    const next = addButton(() => port?.postMessage({ type: "skip", by: 1 }), "skip", "Next sentence");
+    back.icon.setAttribute("d", BACK);
+    next.icon.setAttribute("d", NEXT);
+    speeder = addButton(changeSpeed, "speed");
+    speeder.icon.parentNode.remove();
     stopper = addButton(() => port && stop());
+    extras = [back, next, speeder, stopper];
     const row = document.createElement("div");
-    row.append(main.button, stopper.button);
+    row.append(main.button, ...extras.map((e) => e.button));
     root.append(row);
     render();
   }
 
-  function addButton(onClick) {
+  function addButton(onClick, kind = "", name = "") {
     const button = document.createElement("button");
+    button.className = kind;
+    if (name) {
+      button.title = name;
+      button.setAttribute("aria-label", name);
+    }
     button.type = "button";
     const svg = document.createElementNS(SVG, "svg");
     svg.setAttribute("viewBox", "0 0 24 24");
@@ -81,7 +124,10 @@
     main.button.classList.toggle("reading", !!port);
     stopper.icon.setAttribute("d", STOP);
     stopper.label.textContent = basicVoice ? "Stop (basic voice)" : "Stop";
-    stopper.button.hidden = !port;
+    speeder.label.textContent = `${speed}×`;
+    speeder.button.title = "Speed";
+    speeder.button.setAttribute("aria-label", `Speed ${speed}×`);
+    for (const { button } of extras) button.hidden = !port;
     place(); // its width changed
   }
 
@@ -114,18 +160,26 @@
     basicVoice = paused = false;
     port.onDisconnect.addListener(ended);
     port.onMessage.addListener((message) => {
+      if (message.type === "toggle") return togglePause();
       if (message.type !== "basic-voice") return;
       basicVoice = true;
       render();
     });
     text = selectedText() || text; // what is highlighted at the click
-    port.postMessage({ type: "read", text });
+    port.postMessage({ type: "read", text: withoutCode(text), speed });
     render();
   }
 
   function togglePause() {
     paused = !paused;
     port.postMessage({ type: paused ? "pause" : "resume" });
+    render();
+  }
+
+  function changeSpeed() {
+    speed = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length];
+    chrome.storage.local.set({ speed });
+    port?.postMessage({ type: "speed", speed });
     render();
   }
 
@@ -147,7 +201,25 @@
     return getSelection()?.toString().trim() ?? "";
   }
 
+  // Nobody wants to hear code blocks inside an article. Highlighting only code still reads it.
+  function withoutCode(selected) {
+    const selection = getSelection();
+    if (!selection.rangeCount) return selected;
+    const range = selection.getRangeAt(0);
+    for (const pre of document.querySelectorAll("pre")) {
+      if (!range.intersectsNode(pre) || pre.contains(range.commonAncestorContainer)) continue;
+      const code = document.createRange();
+      code.selectNodeContents(pre);
+      if (pre.contains(range.startContainer)) code.setStart(range.startContainer, range.startOffset);
+      if (pre.contains(range.endContainer)) code.setEnd(range.endContainer, range.endOffset);
+      const lines = code.toString().trim();
+      if (lines) selected = selected.replace(lines, () => "\nCode left out.\n");
+    }
+    return selected;
+  }
+
   function update(point) {
+    if (signal.aborted) return; // a newer copy took over just after the mouse button came up
     if (port) return; // keep Pause and Stop where they are while reading
     text = selectedText();
     if (!text) return hide();

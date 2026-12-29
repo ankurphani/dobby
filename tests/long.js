@@ -26,10 +26,9 @@ const extension = real
 const player = join(extension, "player.js"); // report how long each clip kept the listener waiting
 const source = readFileSync(player, "utf8");
 const timed = source
-  .replace("const url = URL.createObjectURL(await clips[i]);",
-    "const t0 = performance.now(); const url = URL.createObjectURL(await clips[i]); const waited = performance.now() - t0;")
-  .replace("index: i });\n      await", "index: i, waited });\n      await");
-assert.ok(timed.includes("const waited") && timed.includes("index: i, waited"));
+  .replace("job.index = index;", "job.index = index; job.since = performance.now();")
+  .replace("index: job.index });\n  loaded", "index: job.index, waited: performance.now() - job.since });\n  loaded");
+assert.ok(timed.includes("job.since =") && timed.includes("- job.since"));
 writeFileSync(player, timed);
 
 const context = await chromium.launchPersistentContext(mkdtempSync(join(tmpdir(), "dobby-")), {
